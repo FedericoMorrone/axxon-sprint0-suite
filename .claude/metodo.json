@@ -1,0 +1,22 @@
+{
+  "producto": "axxon-sprint0-suite",
+  "ado": {
+    "org": "AXXONGROUP",
+    "proyecto": "Axxon Dataverse Agent",
+    "area": "Axxon Dataverse Agent\\sprint0-suite",
+    "prefijo": "[Sprint0]"
+  },
+  "tipo_ticket": "User Story",
+  "autor_puede_aprobarse": false,
+  "carpeta_specs": "_planning/features",
+  "decisor_por_defecto": "Federico Morrone",
+  "leer_antes": [
+    "README.md",
+    "PRODUCT.md",
+    "GLOSARIO.md",
+    "CLAUDE.md"
+  ],
+  "registros_a_revisar": [],
+  "gates": "python -c \"import os,json;[json.load(open(os.path.join(r,f),encoding='utf-8')) for r,d,fs in os.walk('.') if '.git' not in r for f in fs if f.endswith('.json')];print('gates OK: JSON validos')\"",
+  "plantilla_pr": ".azuredevops/pull_request_template.md"
+}

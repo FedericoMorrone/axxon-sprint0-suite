@@ -1,0 +1,70 @@
+# CI mínimo del método Axxon (instalado por IT, nov-2026).
+# - gates: valida que todos los JSON del repo (manifiestos del plugin, marketplace, metodo.json) sean válidos.
+# - «Al día con el método»: corre verificar_adopcion.py de axxon-metodo. Sólo avisa, nunca pone el build en rojo.
+#
+# El primer build queda esperando «This pipeline needs permission to access a resource»:
+# alguien con permisos hace View → Permit sobre el repo axxon-metodo (una sola vez por pipeline).
+# axxon-metodo vive en otro proyecto (BPC_Axxon): si el paso avisa «no se pudo traer axxon-metodo»,
+# dar Read sobre ese repo al Build Service de este proyecto.
+#
+# El trigger `pr:` no actúa en Azure Repos: los PR corren CI si la policy de main tiene Build validation.
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+resources:
+  repositories:
+    - repository: metodo
+      type: git
+      name: BPC_Axxon/axxon-metodo
+      ref: refs/heads/main
+
+jobs:
+  - job: ci
+    pool:
+      vmImage: windows-latest
+    uses:
+      repositories:
+        - metodo        # referencia sin checkout: le da al token del job acceso de lectura
+    steps:
+      - checkout: self
+
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '3.12'
+        displayName: Python 3.12
+
+      - script: |
+          python -c "import os,json;[json.load(open(os.path.join(r,f),encoding='utf-8')) for r,d,fs in os.walk('.') if '.git' not in r for f in fs if f.endswith('.json')];print('gates OK - JSON validos')"
+        displayName: gates (JSON válidos)
+
+      - pwsh: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $metodo = Join-Path $env:AGENT_TEMPDIRECTORY "axxon-metodo"
+          git -c "http.extraheader=AUTHORIZATION: bearer $env:SYSTEM_ACCESSTOKEN" clone --quiet --depth 1 https://dev.azure.com/AXXONGROUP/BPC_Axxon/_git/axxon-metodo "$metodo"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "##vso[task.logissue type=warning]AVISO no se pudo traer axxon-metodo: el chequeo de adopción no corrió"
+            exit 0
+          }
+          if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+            Write-Host "##vso[task.logissue type=warning]AVISO no hay python en el PATH: el chequeo de adopción no corrió"
+            exit 0
+          }
+          $salida = python "$metodo/plugins/metodo/scripts/verificar_adopcion.py" $env:BUILD_SOURCESDIRECTORY
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "##vso[task.logissue type=warning]AVISO verificar_adopcion.py terminó con error ($LASTEXITCODE)"
+          }
+          foreach ($linea in $salida) {
+            if ($linea -like 'AVISO *') { Write-Host "##vso[task.logissue type=warning]$linea" }
+            else { Write-Host $linea }
+          }
+          exit 0
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        continueOnError: true
+        displayName: Al día con el método (sólo avisa)
