@@ -29,7 +29,7 @@ gruesa — acá ya estamos en territorio de compromiso real.
 - Lista de Historias refinadas, cada una con: título, descripción, tareas, criterios de
   aceptación (Gherkin), consideraciones D365, **story points**, y **clasificación fit/gap**
   (`fully-covered` / `partially-covered` / `not-covered`).
-- Opcional por Historia (contrato ADO, `axxon-dataverse-agent/docs/ado-contract.md`):
+- Opcional por Historia (contrato ADO, `../../references/ado-contract.md`):
   - `procode_candidato: true` → tag `procode-candidato`. Es una **hipótesis** de Fase 1
     (típicamente en GAPs con integración, transaccionalidad o volumen): la decisión real la
     toma `build-approach-advisor` al planificar la US. Proponela vos cuando las

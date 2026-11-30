@@ -107,7 +107,7 @@ def validate_historias(historias: list[dict]) -> list[str]:
 
 
 def build_tags(historia: dict) -> str:
-    """Tags del contrato ADO (axxon-dataverse-agent/docs/ado-contract.md §3)."""
+    """Tags del contrato ADO (references/ado-contract.md del plugin, §3)."""
     tags = [f"fit-gap-{historia['fit_gap']}"]
     if historia.get("procode_candidato"):
         tags.append("procode-candidato")  # hipótesis de Fase 1, no una decisión
