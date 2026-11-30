@@ -94,3 +94,14 @@ repo).
   (afecta la activación automática). Se reescribieron a < 300 caracteres, caso de uso
   principal primero, en bloque YAML `>-`. Total de las 35 skills axxon: 26.540 → ~6.400
   caracteres.
+
+## v0.7.1 (2026-11-30)
+
+- **Referencias empaquetadas (AB#45558).** Lo que se instala de un plugin es solo su carpeta
+  `plugins/<plugin>/`: las rutas a `docs/` de la raíz del repo o a ADR de otro repo no existían en
+  la máquina del consultor. Ahora las skills apuntan a copias dentro del plugin.
+- Nuevo `references/ado-contract.md` (copia generada). `backlog-refiner`, `refine_epic.py` y los 5
+  `process_map.py` apuntan ahí.
+- `blueprint-builder`: la decisión de ALM (DEV por el agente, TEST/PROD solo por pipeline con gate,
+  un Project de ADO por cliente) queda escrita en el `SKILL.md`, sin depender de ADR de otro repo.
+

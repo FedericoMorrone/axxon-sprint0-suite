@@ -48,7 +48,10 @@ la info a mano de otra forma, para que quede trazado a la fuente real.
 Para Program, Application, Data, Integration, Test, Security, ALM, e Intelligence: revisá —
 en este orden de preferencia — el Kickoff Brief de la conversación, los FDDs ya generados
 (secciones relevantes: Data/Integration/Security de cada uno), notas y transcripciones que el
-usuario haya compartido, y el ADR-001/ADR-002 de `axxon-dataverse-architect` si aplica (ALM).
+usuario haya compartido. Para el área **ALM**, la decisión vigente del ecosistema es: el agente
+construye solo en DEV; la promoción DEV → TEST → PROD va únicamente por pipeline de Azure DevOps
+con gate de aprobación humana; un Project de ADO por cliente con repo, pipeline y service
+connection propios (ADR-001 y ADR-002 de `axxon-dataverse-architect`).
 
 **Protocolo si un área queda sin fuente real — no es opcional:**
 

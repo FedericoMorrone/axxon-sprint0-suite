@@ -1,8 +1,9 @@
 """
 process_map.py — Mapeo del process template de Azure DevOps (Agile, Scrum, Basic, CMMI).
 
-Vendorizado: la fuente de verdad es la sección 9 de
-`axxon-dataverse-agent/docs/ado-contract.md`. Si cambia algo, se cambia ahí primero y se
+Vendorizado: la fuente de verdad es la sección 9 del contrato ADO (original en
+`axxon-dataverse-agent/docs/ado-contract.md`; copia en `references/ado-contract.md` de los
+plugins que lo usan). Si cambia algo, se cambia ahí primero y se
 vuelve a copiar este archivo idéntico en cada carpeta `scripts/` que lo usa.
 
 Verificado contra Microsoft Learn (2026-11-04):
