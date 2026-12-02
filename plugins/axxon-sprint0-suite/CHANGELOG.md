@@ -123,3 +123,10 @@ repo).
 - `process_map.py` (5 copias): fuente del tipo y del campo de esfuerzo por proceso verificada con la
   API de procesos de Azure DevOps (AB#45560). Copia del contrato ADO regenerada.
 
+## v0.7.3 (2026-12-02)
+
+- **`d365-requirements-analyst`: Paso 6 ejecutable u omitible (AB#45563).** Indica dónde está la
+  librería de propuestas técnicas (`## Ruta documental` de `.d365-project.md`) y cómo leerla (carpeta
+  local, o URL solo con un conector de SharePoint/OneDrive en la sesión). Sin ruta, con `N/A` o sin
+  acceso, el paso se omite sin bloquear y el output lo registra en "Riesgos, supuestos, y gaps".
+
