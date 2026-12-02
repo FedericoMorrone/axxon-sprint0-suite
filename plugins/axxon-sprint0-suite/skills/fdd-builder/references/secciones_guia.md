@@ -50,7 +50,12 @@ Aprobador…) y cómo participan (quién crea, aprueba, consulta). Es la base de
 
 Lista de procesos `{"nombre", "pasos"}`, con `pasos` = `{"id", "descripcion", "reglas"}`
 numerados en orden (1, 2, 3…). Si las notas describen un flujo, traducirlo a pasos
-discretos. El script deja el lugar del diagrama de flujo marcado.
+discretos.
+
+**Diagrama de flujo:** el script dibuja un **borrador** Mermaid con los pasos en orden
+(marcado como tal en el FDD). Si las notas traen un flujo con decisiones o ramas, pasalo ya
+escrito en `diagrama_mermaid` (código Mermaid) dentro del proceso: se usa tal cual. Sin pasos,
+queda el lugar del diagrama marcado.
 
 ## 7. Diseño de la solución arquitectónica — `diseno_arquitectonico`
 
@@ -131,13 +136,16 @@ Una entrada por integración:
 
 - `nombre`
 - `alcance`: sistemas origen y destino, tipo de datos, frecuencia, uni o bidireccional.
-- `componentes`: conectores, colas, API gateway, ETL, middleware.
+- `componentes`: conectores, colas, API gateway, ETL, middleware. **En el orden del flujo**,
+  como lista o como texto separado por comas o flechas (`A -> B -> C`): de ahí sale el diagrama.
 - `formato_datos`: JSON, XML, CSV…
 - `mapeo_campos`: lista de `{"origen", "destino", "transformacion"}`.
 - `request_response`: ejemplo de request y response, si las notas lo dan (se muestra tal cual).
 - `logging`: logging y manejo de errores.
 
-El script deja el lugar del diagrama de arquitectura de integración marcado.
+**Diagrama de arquitectura:** el script dibuja un **borrador** Mermaid con los componentes en
+el orden listado. Para algo más rico (sistemas en paralelo, colas de error), pasá el código en
+`diagrama_mermaid` dentro de la integración. Sin componentes, queda el lugar marcado.
 
 ## 13. Migración — `migracion`
 

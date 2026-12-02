@@ -238,7 +238,7 @@ def _sec_procesos_negocio(data: dict) -> str:
         pasos = proceso.get("pasos") or []
         rows = [[p.get("id"), p.get("descripcion"), p.get("reglas", "—")] for p in pasos]
         body += f"<h3>{_esc(proceso.get('nombre'))}</h3>"
-        body += "<p class='diagram-placeholder'>[Insertar diagrama de flujo]</p>"
+        body += _mermaid_block(mermaid_proceso(proceso), "[Insertar diagrama de flujo]")
         body += _table(["Step ID", "Descripción", "Reglas / Ejemplos / Comentarios"], rows)
     return _section("6", "Descripción de procesos de negocio", body)
 
@@ -368,10 +368,10 @@ def _sec_integracion(data: dict) -> str:
     body = ""
     for integ in integraciones:
         body += f"<h3>{_esc(integ.get('nombre'))}</h3>"
-        body += "<p class='diagram-placeholder'>[Insertar diagrama de arquitectura de integración]</p>"
+        body += _mermaid_block(mermaid_integracion(integ), "[Insertar diagrama de arquitectura de integración]")
         body += _table(["Campo", "Detalle"], [
             ["Alcance", integ.get("alcance")],
-            ["Componentes", integ.get("componentes")],
+            ["Componentes", " → ".join(integ["componentes"]) if isinstance(integ.get("componentes"), list) else integ.get("componentes")],
             ["Estructura de datos", integ.get("formato_datos")],
             ["Logging y manejo de errores", integ.get("logging")],
         ])
@@ -488,6 +488,9 @@ body {
   padding: 16px; text-align: center; border-radius: 4px;
 }
 .ref-note { color: var(--axx-muted); font-size: 13px; }
+.diagram-draft { margin: 12px 0 16px; border: 1px dashed var(--axx-border); border-radius: 4px; padding: 12px; }
+.diagram-draft pre.mermaid { background: transparent; border: 0; text-align: center; white-space: pre; }
+.diagram-draft figcaption { color: #B8860B; font-style: italic; font-size: 12px; margin-top: 8px; }
 code { background: #F0F0F0; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
 pre { background: #F7F8FC; border: 1px solid var(--axx-border); padding: 12px; font-size: 13px;
       white-space: pre-wrap; word-break: break-word; }
@@ -503,6 +506,71 @@ pre { background: #F7F8FC; border: 1px solid var(--axx-border); padding: 12px; f
   .fdd-section { page-break-before: auto; }
 }
 """
+
+
+# ---------------------------------------------------------------------------
+# Diagramas Mermaid (AB#45578) — borradores derivados de los datos
+# ---------------------------------------------------------------------------
+
+MERMAID_JS = ASSETS_DIR / "vendor" / "mermaid" / "mermaid.min.js"   # mermaid 12.3.0, MIT
+MERMAID_NOTA = ("Borrador generado a partir de los datos del FDD — revisalo y corregilo antes de "
+                "compartir el documento.")
+
+
+def _mm_label(texto, largo: int = 60) -> str:
+    """Texto seguro para una etiqueta Mermaid: una línea, sin comillas ni corchetes, acotado."""
+    t = " ".join(str(texto or "").split())
+    t = re.sub(r'["\[\]{}()<>|#;`]', " ", t).strip()
+    t = " ".join(t.split())
+    return (t[: largo - 1] + "…") if len(t) > largo else (t or "(sin descripción)")
+
+
+def mermaid_proceso(proceso: dict) -> str | None:
+    """Flowchart vertical con los pasos del proceso, en orden. None si no hay pasos."""
+    if proceso.get("diagrama_mermaid"):
+        return str(proceso["diagrama_mermaid"])
+    pasos = proceso.get("pasos") or []
+    if not pasos:
+        return None
+    lineas = ["flowchart TD"]
+    for n, paso in enumerate(pasos, 1):
+        lineas.append(f'  P{n}["{_mm_label(paso.get("id", n))}. {_mm_label(paso.get("descripcion"))}"]')
+    lineas += [f"  P{n} --> P{n + 1}" for n in range(1, len(pasos))]
+    return "\n".join(lineas)
+
+
+def mermaid_integracion(integ: dict) -> str | None:
+    """Flowchart horizontal con los componentes de la integración, en el orden en que se
+    listan (`componentes` como lista, o texto separado por comas, «;» o flechas). None si no hay."""
+    if integ.get("diagrama_mermaid"):
+        return str(integ["diagrama_mermaid"])
+    comps = integ.get("componentes")
+    if isinstance(comps, str):
+        comps = [c for c in re.split(r"\s*(?:,|;|->|→|=>)\s*", comps) if c.strip()]
+    if not comps:
+        return None
+    lineas = ["flowchart LR"]
+    for n, c in enumerate(comps, 1):
+        lineas.append(f'  C{n}["{_mm_label(c, 40)}"]')
+    lineas += [f"  C{n} --> C{n + 1}" for n in range(1, len(comps))]
+    return "\n".join(lineas)
+
+
+def _mermaid_block(codigo: str | None, placeholder: str) -> str:
+    if not codigo:
+        return f"<p class='diagram-placeholder'>{placeholder}</p>"
+    return (f'<figure class="diagram-draft"><pre class="mermaid">{html_lib.escape(codigo)}</pre>'
+            f"<figcaption>{MERMAID_NOTA}</figcaption></figure>")
+
+
+def _mermaid_scripts() -> str:
+    """Mermaid embebido (sin CDN): solo se agrega si el FDD tiene al menos un diagrama.
+    Si el JS no corre (visor viejo, conversor a PDF), queda visible el código del diagrama."""
+    js = MERMAID_JS.read_text(encoding="utf-8").replace("</script", "<\\/script")
+    init = ("mermaid.initialize({startOnLoad: true, securityLevel: 'strict', theme: 'base', "
+            "themeVariables: {primaryColor: '#E8EAFB', primaryBorderColor: '#000FC4', "
+            "lineColor: '#002060', fontFamily: 'Segoe UI, sans-serif'}});")
+    return f"<script>{js}</script>\n<script>{init}</script>"
 
 
 def render_fdd(data: dict) -> str:
@@ -544,6 +612,7 @@ def render_fdd(data: dict) -> str:
   </footer>
   <p class="sello-version" style="color:#6B6B6B;font-size:11px;text-align:right;margin:8px 0 0;">{html_lib.escape(sello_version("fdd-builder"))}</p>
 </div>
+{_mermaid_scripts() if 'class="mermaid"' in sections else ""}
 </body>
 </html>"""
 

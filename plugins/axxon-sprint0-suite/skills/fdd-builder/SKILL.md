@@ -32,6 +32,8 @@ Un archivo `.html` que:
 - Cubre las 13 secciones estándar del FDD (ver `references/secciones_guia.md`): portada,
   revisiones, introducción, alcance, estructura organizativa, procesos de negocio, diseño
   arquitectónico, seguridad, informes, dashboards, almacenamiento, integración, migración.
+- Dibuja un **borrador** de diagrama por proceso y por integración (Mermaid embebido, ver
+  "Compatibilidad"), marcado como borrador para revisar.
 - Marca explícitamente lo pendiente (`[Pendiente de definir con el cliente]`) en cualquier
   sección sin datos suficientes — nunca lo completa a criterio propio.
 
@@ -81,6 +83,14 @@ más viejo (no todos los visores/impresoras usan un browser moderno):
   conexión, cae al fallback `sans-serif` del sistema (se ve razonable igual, solo pierde el
   estilo condensado). Segoe UI viene preinstalada en Windows; en Mac/Linux cae también a un
   sans-serif del sistema. Ninguno de los dos casos rompe el documento, solo cambia el look.
+
+- **Diagramas (Mermaid 12.3.0, embebido).** Los borradores de diagrama de procesos e
+  integraciones se dibujan con Mermaid, que va **dentro del HTML** (`assets/vendor/mermaid/`,
+  licencia MIT): no depende de internet. Solo se embebe si el FDD tiene al menos un diagrama, y
+  suma unos **5,5 MB** al archivo. Necesita JavaScript: se ve en cualquier navegador y se imprime
+  a PDF desde ahí; en conversores sin JS (wkhtmltopdf) queda visible el código del diagrama en
+  vez del dibujo. Para actualizar la librería, reemplazá el archivo y su `LICENSE`, verificá el
+  hash contra el de npm y probá que los diagramas se dibujen.
 
 ## Restricciones
 
