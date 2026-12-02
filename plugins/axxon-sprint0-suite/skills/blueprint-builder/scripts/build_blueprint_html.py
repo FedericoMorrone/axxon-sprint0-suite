@@ -307,9 +307,26 @@ def render_html(data: dict, project_name: str) -> str:
     <img src="data:image/png;base64,{logo_ed}" alt="Evolución Digital" />
     <span class="url">www.axxonconsulting.com</span>
   </footer>
+  <p class="sello-version" style="color:#6B6B6B;font-size:11px;text-align:right;margin:8px 0 0;">{html_lib.escape(sello_version("blueprint-builder"))}</p>
 </div>
 </body>
 </html>"""
+
+
+def sello_version(skill: str) -> str:
+    """Pie de trazabilidad (AB#45582): skill, plugin y versión de su plugin.json, y fecha.
+
+    El plugin.json se busca en la raíz del plugin (scripts/ → skill/ → skills/ → plugin/).
+    """
+    import datetime
+    import json as _json
+    raiz = Path(__file__).resolve().parents[3]
+    try:
+        meta = _json.loads((raiz / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        plugin = f"{meta.get('name', '?')} v{meta.get('version', '?')}"
+    except (OSError, ValueError):
+        plugin = "versión desconocida"
+    return f"Generado con {skill} · {plugin} · {datetime.date.today().isoformat()}"
 
 
 def save(html_content: str, path: str) -> None:
