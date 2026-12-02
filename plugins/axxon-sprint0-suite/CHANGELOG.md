@@ -149,3 +149,10 @@ repo).
   npm, y se embebe **solo** en los FDD que tienen diagramas (+5,5 MB): sin internet ni CDN.
   Sin JavaScript (conversores a PDF viejos) queda visible el código del diagrama.
 
+## v0.7.6 (2026-12-02)
+
+- Copia del contrato ADO regenerada (v1.1): tag `fase0-peso-{n}` y `backlog-{id local}` en §3 y
+  sección §10 «Backlog local» (FEAT-001, AB#45961).
+- `backlog-refiner/scripts/backlog_local.py`: copia generada del módulo del backlog local (lo usará
+  T-4 de FEAT-001).
+

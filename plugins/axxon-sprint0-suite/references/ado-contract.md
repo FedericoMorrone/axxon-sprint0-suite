@@ -2,7 +2,7 @@
 
 # Contrato ADO — coordinación entre agentes y roles
 
-**Versión:** 1.0 · **Fecha:** 2026-11-04 · **Decisión:** ADR-005 de `axxon-dataverse-agent`
+**Versión:** 1.1 · **Fecha:** 2026-12-02 · **Decisión:** ADR-005 de `axxon-dataverse-agent` (§10: FEAT-001)
 
 Los agentes de Axxon **no se hablan entre sí**: se coordinan a través del Azure DevOps del
 proyecto. Este documento es la **única fuente de verdad** de qué escribe y qué lee cada agente
@@ -44,12 +44,14 @@ lo vuelve a preguntar.
 
 | Tag | Dónde | Quién lo pone | Significado |
 |---|---|---|---|
+| `fase0-peso-{n}` | Épica | `backlog-seeder` / `backlog-publisher` | Peso de Fase 0 de la Épica (Fibonacci); lo usa `effort-recalibration` |
 | `fit-gap-{fully-covered\|partially-covered\|not-covered}` | US | `backlog-refiner` | Clasificación de cobertura (ya existente) |
 | `procode-candidato` | US | `backlog-refiner` | **Hipótesis** de Fase 1: probablemente requiere pro-code. No es una decisión |
 | `us-tecnica` | US | Tech lead / `backlog-refiner` | Historia técnica pura |
 | `plan-aprobado` | US | `ado-us-planner` | El Plan de construcción completo está aprobado (Puerta 1), incluida la aprobación del tech lead si hay pro-code |
 | `build-lowcode` | Task | `ado-us-planner` | Construcción low-code (cola del customizador) |
 | `build-procode` | Task | `ado-us-planner` | Construcción pro-code (cola del dev) |
+| `backlog-{id local}` | Épica / US | `backlog-publisher` | El ítem salió del backlog local (§10), ej. `backlog-us-07` |
 | `comp-{componente}` | Task | `ado-us-planner` | Componente: `comp-table`, `comp-form`, `comp-view`, `comp-br`, `comp-flow`, `comp-security`, `comp-plugin`, `comp-customapi`, `comp-function`, `comp-logicapp`, `comp-config` |
 
 Reglas: tags en minúscula, sin `#`. Los agentes **agregan** tags preservando los existentes
@@ -156,3 +158,59 @@ Fuentes:
   menciona Basic; por eso Basic se verificó con la API.
 - **Estados, estimación y disciplina de la Task:** Microsoft Learn, *Default processes and
   process templates* y *Query by numeric fields* (verificadas 2026-11-04).
+
+---
+
+## 10. Backlog local (Fase 0 y Fase 1, sin ADO)
+
+Decisión: FEAT-001 (`_planning/features/FEAT-001-local-first.md`). Mientras no se trabaja contra
+el ADO del proyecto, el backlog de Fase 0 y Fase 1 vive en archivos del proyecto del cliente y se
+publica a ADO cuando está disponible. La Fase 2 trabaja siempre en ADO.
+
+**Archivos**, en la raíz del proyecto, junto a `.d365-project.md` y `.d365-fases/`:
+
+| Archivo | Qué es |
+|---|---|
+| `.d365-backlog/backlog.json` | La verdad del backlog local. Se edita, normalmente a través del agente |
+| `.d365-backlog/backlog.md` | La vista, regenerada desde el JSON. **No se edita** |
+
+Lo lee, valida, escribe y regenera `backlog_local.py` (original en `axxon-dataverse-agent/scripts/`;
+cada skill que lo usa tiene una copia generada en su `scripts/`). Ninguna skill escribe el JSON a
+mano sin validarlo con él.
+
+**Esquema (versión 1):**
+
+- Raíz: `version` (1), `proyecto`, `proceso` (Agile, Scrum, Basic o CMMI; opcional hasta
+  publicar), `epicas[]`, `historias[]`.
+- Épica: `id` (`EP-NN`), `titulo`, `proceso_bpc`, `enfoque`, `peso_fase0` (el peso de Fase 0; al
+  publicar es el tag `fase0-peso-{n}`).
+- Historia: `id` (`US-NN`), `epica`, `tipo` (`candidata` o `real`), `titulo`, `como` / `quiero` /
+  `para`, `descripcion`, `tareas[]`, `criterios[]`, `consideraciones_d365`, `fit_gap`
+  (`fully-covered`, `partially-covered`, `not-covered`), `esfuerzo` (sin nombre de campo: al
+  publicar se mapea a StoryPoints, Effort o Size según §9), `procode_candidato`, `us_tecnica`,
+  `gap_id`, `reemplaza[]` (ids de candidatas que reemplaza).
+- Criterio de aceptación: `{"titulo"?, "dado": [...], "cuando": [...], "entonces": [...]}`. Se
+  muestra y se publica en bloque **Dado / Cuando / Entonces**, con «Y» para los pasos extra.
+- Control, en Épicas e Historias: `estado` (`borrador`, `reemplazada`, `publicada`), `ado_id`
+  (solo si está publicada) y `hash_publicado` (el hash del contenido al publicar).
+
+**Fuente del backlog:** cada skill de Fase 0/1 trabaja contra ADO si hay organización y proyecto
+de ADO (indicados al invocarla, o en `## Azure DevOps` de `.d365-project.md`, que en Fase 0/1 puede
+tener solo esas dos líneas) **y** el MCP de ADO responde; si no, sobre el backlog local. La skill
+dice siempre en qué fuente trabaja; si cae a local por una falla del MCP, lo dice y queda en el log
+de fase. Nunca cambia de fuente en silencio.
+
+**Publicación:** la hace solo `backlog-publisher` (axxon-sprint0-suite), con vista previa y OK del
+consultor. Cada ítem sale como crear, sin cambios, bloqueado o retirar (candidata ya publicada que
+reemplazó una Historia real, según §9). Al crear cada work item se registra su `ado_id` y su
+`hash_publicado`, y el work item lleva el tag `backlog-{id local}` (por ejemplo `backlog-us-07`),
+para encontrar huérfanos si una publicación se corta. Si hay ítems sin publicar y ADO está
+disponible, las skills **ofrecen** publicar; no escriben en ADO por su cuenta lo que está en local.
+
+**Después de publicar, ADO manda:** un ítem publicado es de solo lectura en local. Si su contenido
+cambió después de publicar (su hash ya no coincide), el publicador lo informa como bloqueado y no lo
+sobrescribe: el cambio se hace en ADO. No hay sincronización de ADO hacia el backlog local, y el
+backlog local no se borra después de publicar.
+
+**Candidatas no publicadas** que reemplaza una Historia real quedan en estado `reemplazada` y no se
+publican.
