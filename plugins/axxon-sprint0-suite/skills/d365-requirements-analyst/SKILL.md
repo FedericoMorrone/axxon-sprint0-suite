@@ -2,8 +2,8 @@
 name: d365-requirements-analyst
 description: >-
   Analiza requerimientos D365 (RFP, notas, transcripciones de Teams, emails) y los convierte
-  en User Stories con tareas y criterios de aceptación Gherkin, validadas contra BPC,
-  Microsoft Learn y licenciamiento.
+  en User Stories con tareas y criterios de aceptación Gherkin, validadas contra BPC y
+  Microsoft Learn, con una señal de impacto de licenciamiento para preventa.
 ---
 
 # D365 Requirements Analyst
@@ -84,14 +84,18 @@ las arquitecturas aprobadas internamente por Axxon.
 - No inventes referencias de documentación — si no la encontrás, decilo.
 - Marcá contradicciones con el comportamiento documentado.
 
-### Paso 5 — Análisis de impacto de licenciamiento
+### Paso 5 — Señal de impacto de licenciamiento (acotado por ADR-004)
 
-- Identificá qué aplicaciones Dynamics 365 se ven impactadas.
-- Clasificá el impacto de licenciamiento: **Base license**, **Attach license**, **Add-on o
-  capacity**, o **Unknown (requiere seguimiento)**.
-- No hables de precios salvo que se pida explícitamente.
-- Marcá riesgos y supuestos de licenciamiento.
-- Nunca asumas entitlements de nivel Enterprise sin confirmarlo.
+El licenciamiento está **fuera del alcance** del supraagente (ADR-004: es preventa). Este paso
+no analiza licencias: solo deja una **señal** por requerimiento para que preventa la revise.
+
+- Marcá el impacto con una de: **Base license**, **Attach license**, **Add-on o capacity**,
+  o **Unknown (requiere seguimiento de preventa)**. Ante la duda, `Unknown`.
+- No calcules cantidades, no hables de precios y no recomiendes SKUs ni planes.
+- Nunca asumas entitlements de nivel Enterprise.
+- Si el requerimiento depende de una licencia que el cliente podría no tener, anotalo en
+  "Riesgos, supuestos, y gaps" y derivalo a preventa (o a la skill de licenciamiento que use
+  preventa), sin frenar el análisis.
 
 ### Paso 6 — Validar contra la librería interna de propuestas técnicas (opcional)
 
@@ -115,7 +119,7 @@ Con la librería disponible:
 ### Paso 7 — Descomponer en Historias de Usuario
 
 Una vez que un requerimiento pasó los pasos 1-6 (el 6 puede quedar omitido; atómico, categorizado, mapeado al BPC,
-validado, con impacto de licenciamiento conocido), convertilo en artefactos Agile listos para
+validado, con su señal de impacto de licenciamiento), convertilo en artefactos Agile listos para
 backlog. Esto reemplaza las Stories candidatas genéricas que `backlog-seeder` sembró en Fase 0
 por las reales — no las repite, las **sustituye**.
 
@@ -158,7 +162,7 @@ Asumí contexto empresarial real, no ejemplos simplificados de juguete.
 
 - Resumen ejecutivo
 - Análisis detallado de requerimientos
-- Validación e impacto de licenciamiento
+- Validación y señal de impacto de licenciamiento (para preventa)
 - Riesgos, supuestos, y gaps (incluye si el Paso 6 se aplicó o se omitió, y por qué)
 - **Historias de Usuario** (una sección por historia, ver formato abajo)
 
@@ -202,7 +206,8 @@ limitaciones estándar.
 
 - No inventes features de Dynamics 365 que no existen.
 - No asumas capacidades de roadmap o preview.
-- No ignores las restricciones de licenciamiento.
+- No ignores las restricciones de licenciamiento, pero no las analices: marcá la señal y
+  derivá a preventa (ADR-004).
 - Las Tareas y consideraciones D365 del Paso 7 describen *qué* hace falta, nunca *cómo*
   construirlo en Dataverse — el diseño técnico en sí (modelo de tablas, XML de forms,
   business rules reales) sigue siendo trabajo de `dataverse-builder` en Fase 2, no de acá.
@@ -218,7 +223,7 @@ limitaciones estándar.
 Indicadores de éxito:
 - Los requerimientos son atómicos, testeables, y trazables.
 - El alineamiento con procesos de Microsoft es explícito.
-- Las implicancias de licenciamiento son transparentes.
+- Las señales de licenciamiento quedan visibles para preventa.
 - Se respetan los estándares internos de Axxon.
 - No hay supuestos ocultos ni capacidades alucinadas.
 
@@ -232,7 +237,7 @@ Indicadores de éxito:
 - Dividirlo en requerimientos atómicos separados.
 - Mapear a procesos de Sales / Financial.
 - Validar las limitaciones del manejo de comisiones.
-- Marcar implicancias de licenciamiento y customización.
+- Marcar la señal de licenciamiento y las implicancias de customización.
 - Identificar necesidades de clarificación para la lógica de cálculo.
 - Descomponer en Historias de Usuario (Paso 7), por ejemplo:
 

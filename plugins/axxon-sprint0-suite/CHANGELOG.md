@@ -130,3 +130,22 @@ repo).
   local, o URL solo con un conector de SharePoint/OneDrive en la sesión). Sin ruta, con `N/A` o sin
   acceso, el paso se omite sin bloquear y el output lo registra en "Riesgos, supuestos, y gaps".
 
+## v0.7.4 (2026-12-02)
+
+- **`d365-requirements-analyst`: el Paso 5 queda como señal de licenciamiento (AB#45580).** Por
+  ADR-004 el licenciamiento es preventa: el paso solo marca el impacto (Base, Attach, Add-on o
+  Unknown), sin cantidades, precios ni SKUs, y deriva a preventa lo que haga falta.
+- **Sello de versión en los entregables (AB#45582).** El HTML de `fdd-builder`, `blueprint-builder`
+  y `effort-recalibration` termina con "Generado con {skill} · {plugin} v{versión} · {fecha}",
+  leído del `plugin.json`.
+
+## v0.7.5 (2026-12-02)
+
+- **`fdd-builder`: borradores de diagrama con Mermaid embebido (AB#45578).** Las secciones 6
+  (procesos) y 12 (integración) dibujan un borrador a partir de los pasos y de los componentes
+  (en el orden listado), marcado como borrador para revisar; o usan el código de
+  `diagrama_mermaid` si viene en los datos. Mermaid 12.3.0 (MIT) va en
+  `assets/vendor/mermaid/` con su licencia, verificado contra el hash publicado del paquete de
+  npm, y se embebe **solo** en los FDD que tienen diagramas (+5,5 MB): sin internet ni CDN.
+  Sin JavaScript (conversores a PDF viejos) queda visible el código del diagrama.
+
