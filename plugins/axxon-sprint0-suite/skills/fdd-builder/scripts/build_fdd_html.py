@@ -1,19 +1,21 @@
 """
 build_fdd_html.py — Genera el Documento de Diseño Funcional (FDD) como HTML autocontenido,
-con la marca real de Axxon (tipografía Poppins, azul #1E4BF0, navy #1F3864 — extraídos del
-template Word original, ver assets/Plantilla_FDD_legacy_reference.docx). Reemplaza la
-generación en Word de la versión anterior de esta skill.
+con la marca Axxon 2025: Bebas Neue (títulos) + Segoe UI (cuerpo), azul #000FC4, navy
+#002060 — la misma paleta del Kickoff Brief. La plantilla Word anterior
+(assets/Plantilla_FDD_legacy_reference.docx) queda solo como referencia de diseño.
 
 El HTML resultante es un solo archivo (CSS embebido, logos embebidos en base64) — se abre en
 cualquier navegador sin dependencias, y se puede imprimir a PDF desde ahí si hace falta.
 
 Uso:
-    from build_fdd_html import render_fdd, save
+    from build_fdd_html import render_fdd, save, prefijo_desde_proyecto
+    data["prefijo_publisher"] = prefijo_desde_proyecto(".d365-project.md")  # ej. "axx"
     html = render_fdd(data)  # data: ver estructura abajo
     save(html, "outputs/FDD-GAP-200-IntegracionSAP.html")
 
 Estructura de `data` (dict) — todos los campos son opcionales salvo los marcados *obligatorio*;
-lo que falte se muestra explícitamente como pendiente, nunca se inventa:
+lo que falte se muestra explícitamente como pendiente, nunca se inventa. La guía de llenado
+campo por campo está en references/secciones_guia.md.
 
 {
   "gap_id": "200",                      # *obligatorio*
@@ -22,7 +24,8 @@ lo que falte se muestra explícitamente como pendiente, nunca se inventa:
   "proyecto_id": "PRU00000999",
   "autor": "Nombre del consultor",
   "fecha": "2026-08-07",
-  "revisiones": [{"fecha": "...", "autor": "...", "detalle": "..."}],
+  "prefijo_publisher": "axx",           # de `## Publisher prefix` en .d365-project.md
+  "revisiones": [{"fecha": "...", "version": "1.0", "autor": "...", "detalle": "..."}],
   "introduccion": "texto libre",
   "alcance": {"incluye": [...], "no_incluye": [...], "referencia_fitgap": "GAP-200"},
   "estructura_organizativa": [{"area": "...", "responsabilidad": "..."}],
@@ -32,9 +35,12 @@ lo que falte se muestra explícitamente como pendiente, nunca se inventa:
   "diseno_arquitectonico": {
     "modelo_datos": "texto libre",
     "tablas": [
-      {"nombre": "axx_poliza", "campos": [
+      {"nombre": "axx_poliza",
+       "opciones": [{"opcion": "Auditoría", "valor": "Habilitar", "comentarios": "..."}],
+       "campos": [
         {"display": "Número de póliza", "schema": "axx_numero", "tipo": "Texto",
          "requerido": True, "solo_lectura": False, "buscable": True, "notas": "..."}
+        # sin "schema": se propone con schema_name(prefijo_publisher, display, tipo)
       ]}
     ]
   },
@@ -43,15 +49,24 @@ lo que falte se muestra explícitamente como pendiente, nunca se inventa:
     "roles": [{"nombre": "...", "permisos": [
       {"tabla": "axx_poliza", "crear": "U", "leer": "BU", "escribir": "U",
        "eliminar": "N/A", "asignar": "N/A", "compartir": "N/A"}
-    ]}]
+    ]}],
+    "equipos_acceso": [{"nombre": "...", "tabla": "...", "permisos": "..."}],
+    "privilegios_misc": [{"privilegio": "Edición masiva", "nivel": "O", "rol": "..."}]
   },
-  "informes": [{"nombre": "...", "proposito": "...", "contenido": "...", "filtros": "..."}],
-  "dashboards": [{"nombre": "...", "proposito": "...", "consumidores": "..."}],
+  "informes": [{"nombre": "...", "proposito": "...", "contenido": "...", "filtros": "...",
+                "parametros": "...", "vista": "...",
+                "mapeo_campos": [{"dato": "...", "campo": "axx_..."}]}],
+  "dashboards": [{"nombre": "...", "proposito": "...", "contenido": "...",
+                  "consumidores": "...", "datos_requeridos": "...", "reportes": "..."}],
   "almacenamiento": {"synapse": False, "datalake": False, "byod": False, "fabric": False,
                       "notas": "..."},
   "integraciones": [{"nombre": "...", "alcance": "...", "componentes": "...",
-                      "formato_datos": "..."}],
-  "migracion": {"datos": "...", "fuentes": "...", "herramientas": "...", "validaciones": "..."}
+                      "formato_datos": "...", "logging": "...",
+                      "mapeo_campos": [{"origen": "...", "destino": "...", "transformacion": "..."}],
+                      "request_response": "ejemplo de request / response"}],
+  "migracion": {"datos": "...", "fuentes": "...", "herramientas": "...", "validaciones": "...",
+                "pruebas": "...", "criterios_exito": "...", "contingencia": "...",
+                "mapeo_campos": [{"origen": "...", "destino": "...", "transformacion": "..."}]}
 }
 """
 
@@ -59,6 +74,8 @@ from __future__ import annotations
 
 import base64
 import html as html_lib
+import re
+import unicodedata
 from pathlib import Path
 
 ASSETS_DIR = Path(__file__).parent.parent / "assets"
@@ -71,6 +88,44 @@ def _esc(value) -> str:
     if value is None:
         return PENDIENTE
     return html_lib.escape(str(value))
+
+
+def prefijo_desde_proyecto(path: str | Path = ".d365-project.md") -> str | None:
+    """Lee el publisher prefix de la sección `## Publisher prefix` de `.d365-project.md`.
+
+    Devuelve el prefijo sin guion bajo (ej. "axx"), o None si el archivo o la sección no están.
+    """
+    p = Path(path)
+    if not p.exists():
+        return None
+    m = re.search(r"## Publisher prefix\n(.*?)(?=\n## |\Z)", p.read_text(encoding="utf-8"), re.DOTALL)
+    if not m:
+        return None
+    valor = re.search(r"-\s*`?([A-Za-z][A-Za-z0-9]*)_?`?", m.group(1))
+    return valor.group(1).lower() if valor else None
+
+
+_SUFIJOS_TIPO = {"option set": ("", "code"), "opciones": ("", "code"), "choice": ("", "code"),
+                 "booleano": ("is", ""), "boolean": ("is", ""), "sí/no": ("is", ""),
+                 "fecha": ("", "date"), "fecha y hora": ("", "date"), "date": ("", "date"),
+                 "lookup": ("", "id"), "búsqueda": ("", "id")}
+
+
+def schema_name(prefijo: str | None, display: str | None, tipo: str | None = None) -> str | None:
+    """Propone el nombre de esquema según la convención de secciones_guia.md §7.
+
+    `{prefijo}_{nombre}` (texto/número), `_{nombre}code` (option set), `_is{nombre}` (booleano),
+    `_{nombre}date` (fecha), `_{nombre}id` (lookup). Minúsculas, sin acentos ni espacios.
+    Sin prefijo o sin nombre devuelve None (queda pendiente): nunca se usa un prefijo por defecto.
+    """
+    if not prefijo or not display:
+        return None
+    base = unicodedata.normalize("NFKD", display).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]", "", base)
+    antes, despues = _SUFIJOS_TIPO.get((tipo or "").strip().lower(), ("", ""))
+    if despues and base.endswith(despues):
+        despues = ""
+    return f"{prefijo}_{antes}{base}{despues}"
 
 
 def _logo_b64(filename: str) -> str:
@@ -126,6 +181,7 @@ def _sec_portada(data: dict) -> str:
         <div>
           <p class="meta-label">Presentado por:</p>
           <p class="meta-value">Axxon</p>
+          <p class="meta-value">{_esc(data.get("autor")) if data.get("autor") else ""}</p>
         </div>
         <div>
           <p class="meta-label">Presentado a:</p>
@@ -138,12 +194,17 @@ def _sec_portada(data: dict) -> str:
     """
 
 
+def _dict_table(columnas: list[tuple[str, str]], items: list[dict] | None) -> str:
+    """Tabla a partir de una lista de dicts: columnas = [(encabezado, clave), ...]."""
+    return _table([h for h, _ in columnas], [[it.get(k) for _, k in columnas] for it in (items or [])])
+
+
 def _sec_revisiones(data: dict) -> str:
     revs = data.get("revisiones") or []
-    rows = [[r.get("fecha", "—"), r.get("autor") or PENDIENTE, r.get("detalle", "Creación del documento")]
-            for r in revs] or [["—", data.get("autor") or PENDIENTE, "Creación del documento"]]
+    rows = [[r.get("fecha"), r.get("version"), r.get("autor"), r.get("detalle", "Creación del documento")]
+            for r in revs] or [[data.get("fecha"), "1.0", data.get("autor"), "Creación del documento"]]
     return _section("2", "Lista de actualizaciones y revisiones",
-                     _table(["Fecha", "Autor", "Detalle"], rows))
+                     _table(["Fecha", "Versión", "Autor", "Detalle"], rows))
 
 
 def _sec_introduccion(data: dict) -> str:
@@ -190,21 +251,37 @@ def _sec_diseno_arquitectonico(data: dict) -> str:
     tablas = diseno.get("tablas") or []
     if not tablas:
         body += f"<p>{PENDIENTE}</p>"
+    prefijo = data.get("prefijo_publisher")
     for tabla in tablas:
         body += f"<h4><code>{_esc(tabla.get('nombre'))}</code></h4>"
+        body += "<p><strong>Opciones de la tabla (habilitar / deshabilitar)</strong></p>"
+        body += _dict_table([("Opción", "opcion"), ("Habilitar / Deshabilitar", "valor"),
+                             ("Comentarios", "comentarios")], tabla.get("opciones"))
+        body += "<p><strong>Campos</strong></p>"
         campos = tabla.get("campos") or []
         rows = [
-            [c.get("display"), c.get("schema"), c.get("tipo"),
-             "Sí" if c.get("requerido") else "No",
-             "Sí" if c.get("solo_lectura") else "No",
-             "Sí" if c.get("buscable") else "No",
+            [c.get("display"),
+             c.get("schema") or schema_name(prefijo, c.get("display"), c.get("tipo")),
+             c.get("tipo"),
+             _si_no(c.get("requerido")), _si_no(c.get("solo_lectura")), _si_no(c.get("buscable")),
              c.get("notas", "—")]
             for c in campos
         ]
         body += _table(
             ["Nombre para mostrar", "Nombre de Esquema", "Tipo de campo", "Requerido",
              "Solo Lectura", "Buscable", "Notas"], rows)
+    if tablas and not prefijo:
+        body += ('<p class="ref-note">Sin publisher prefix (<code>## Publisher prefix</code> de '
+                 "<code>.d365-project.md</code>): los nombres de esquema que no vinieron en las notas "
+                 "quedan pendientes.</p>")
     return _section("7", "Diseño de la solución arquitectónica", body)
+
+
+def _si_no(valor) -> str | None:
+    """True → Sí, False → No, sin dato → pendiente (no se asume No)."""
+    if valor is None:
+        return None
+    return "Sí" if valor else "No"
 
 
 PERMISO_LABELS = {"N/A": "Ninguno", "U": "Usuario", "BU": "Unidad de negocio",
@@ -230,7 +307,16 @@ def _sec_seguridad(data: dict) -> str:
         body += _table(["Tabla", "Crear", "Leer", "Escribir", "Eliminar", "Asignar", "Compartir"], rows)
     body += ('<p class="ref-note">Niveles: N/A (ninguno), U (usuario), BU (unidad de negocio), '
              "BU+ (unidad principal e hijas), O (organización).</p>")
+    body += "<h3>8.3 Equipos de acceso (Access Teams)</h3>"
+    body += _dict_table([("Equipo", "nombre"), ("Tabla", "tabla"), ("Permisos", "permisos")],
+                        seguridad.get("equipos_acceso"))
+    body += "<h3>8.4 Privilegios misceláneos</h3>"
+    body += _dict_table([("Privilegio", "privilegio"), ("Nivel", "nivel"), ("Rol", "rol")],
+                        seguridad.get("privilegios_misc"))
     return _section("8", "Requisitos de seguridad", body)
+
+
+_MAPEO_COLS = [("Origen", "origen"), ("Destino", "destino"), ("Transformación", "transformacion")]
 
 
 def _sec_informes(data: dict) -> str:
@@ -239,12 +325,15 @@ def _sec_informes(data: dict) -> str:
     for i, inf in enumerate(informes, 1):
         body += f"<h3>Informe {i}: {_esc(inf.get('nombre'))}</h3>"
         body += _table(["Campo", "Detalle"], [
-            ["Propósito", inf.get("proposito", "—")],
-            ["Contenido", inf.get("contenido", "—")],
-            ["Filtros", inf.get("filtros", "—")],
-            ["Parámetros", inf.get("parametros", "—")],
-            ["Vista", inf.get("vista", "—")],
+            ["Propósito", inf.get("proposito")],
+            ["Contenido", inf.get("contenido")],
+            ["Filtros", inf.get("filtros")],
+            ["Parámetros", inf.get("parametros")],
+            ["Vista", inf.get("vista")],
         ])
+        body += "<h4>Mapeo de campos</h4>"
+        body += _dict_table([("Dato del informe", "dato"), ("Campo del modelo", "campo")],
+                            inf.get("mapeo_campos"))
     if not informes:
         body = f"<p>{PENDIENTE}</p>"
     return _section("9", "Informes (Reportes)", body)
@@ -252,8 +341,8 @@ def _sec_informes(data: dict) -> str:
 
 def _sec_dashboards(data: dict) -> str:
     dashboards = data.get("dashboards") or []
-    rows = [[d.get("nombre"), d.get("proposito"), d.get("contenido", "—"),
-             d.get("consumidores", "—"), d.get("datos_requeridos", "—"), d.get("reportes", "—")]
+    rows = [[d.get("nombre"), d.get("proposito"), d.get("contenido"),
+             d.get("consumidores"), d.get("datos_requeridos"), d.get("reportes")]
             for d in dashboards]
     return _section("10", "Tableros (Dashboards)",
                      _table(["Nombre del Tablero", "Propósito", "Contenido", "Consumidores",
@@ -281,11 +370,15 @@ def _sec_integracion(data: dict) -> str:
         body += f"<h3>{_esc(integ.get('nombre'))}</h3>"
         body += "<p class='diagram-placeholder'>[Insertar diagrama de arquitectura de integración]</p>"
         body += _table(["Campo", "Detalle"], [
-            ["Alcance", integ.get("alcance", "—")],
-            ["Componentes", integ.get("componentes", "—")],
-            ["Estructura de datos", integ.get("formato_datos", "—")],
-            ["Logging y manejo de errores", integ.get("logging", "—")],
+            ["Alcance", integ.get("alcance")],
+            ["Componentes", integ.get("componentes")],
+            ["Estructura de datos", integ.get("formato_datos")],
+            ["Logging y manejo de errores", integ.get("logging")],
         ])
+        body += "<h4>Mapeo de campos</h4>" + _dict_table(_MAPEO_COLS, integ.get("mapeo_campos"))
+        body += "<h4>Formato de Request / Response</h4>"
+        rr = integ.get("request_response")
+        body += f"<pre>{_esc(rr)}</pre>" if rr else f"<p>{PENDIENTE}</p>"
     if not integraciones:
         body = f"<p>{PENDIENTE}</p>"
     return _section("12", "Integración", body)
@@ -294,14 +387,17 @@ def _sec_integracion(data: dict) -> str:
 def _sec_migracion(data: dict) -> str:
     m = data.get("migracion") or {}
     rows = [
-        ["Datos a migrar", m.get("datos", "—")],
-        ["Fuentes y formato", m.get("fuentes", "—")],
-        ["Herramientas", m.get("herramientas", "—")],
-        ["Validaciones", m.get("validaciones", "—")],
-        ["Estrategia de pruebas", m.get("pruebas", "—")],
-        ["Criterios de éxito / contingencia", m.get("criterios_exito", "—")],
+        ["Datos a migrar", m.get("datos")],
+        ["Fuentes y formato", m.get("fuentes")],
+        ["Herramientas", m.get("herramientas")],
+        ["Validaciones", m.get("validaciones")],
+        ["Estrategia de pruebas", m.get("pruebas")],
+        ["Criterios de éxito", m.get("criterios_exito")],
+        ["Plan de contingencia", m.get("contingencia")],
     ]
-    return _section("13", "Migración", _table(["Campo", "Detalle"], rows))
+    body = _table(["Campo", "Detalle"], rows)
+    body += "<h3>Mapeo de campos origen → destino</h3>" + _dict_table(_MAPEO_COLS, m.get("mapeo_campos"))
+    return _section("13", "Migración", body)
 
 
 # ---------------------------------------------------------------------------
@@ -393,6 +489,8 @@ body {
 }
 .ref-note { color: var(--axx-muted); font-size: 13px; }
 code { background: #F0F0F0; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+pre { background: #F7F8FC; border: 1px solid var(--axx-border); padding: 12px; font-size: 13px;
+      white-space: pre-wrap; word-break: break-word; }
 
 .fdd-footer {
   display: flex; justify-content: space-between; align-items: center;

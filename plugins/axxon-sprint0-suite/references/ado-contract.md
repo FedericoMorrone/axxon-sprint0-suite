@@ -126,7 +126,7 @@ CMMI}` (se ve en ADO → Project settings → Process). Si falta, el agente lo p
 | | Agile | Scrum | Basic | CMMI |
 |---|---|---|---|---|
 | **Tipo de requerimiento** | User Story | Product Backlog Item | Issue | Requirement |
-| **Campo de esfuerzo** | `Microsoft.VSTS.Scheduling.StoryPoints` | `Microsoft.VSTS.Scheduling.Effort` | `Microsoft.VSTS.Scheduling.Effort` ⚠️ | `Microsoft.VSTS.Scheduling.Size` |
+| **Campo de esfuerzo** | `Microsoft.VSTS.Scheduling.StoryPoints` | `Microsoft.VSTS.Scheduling.Effort` | `Microsoft.VSTS.Scheduling.Effort` | `Microsoft.VSTS.Scheduling.Size` |
 | **Estados del requerimiento** | New, Active, Resolved, Closed, Removed | New, Approved, Committed, Done, Removed | To Do, Doing, Done | Proposed, Active, Resolved, Closed |
 | **"En curso" del requerimiento** | Active | Committed | Doing | Active |
 | **"Resuelto" del requerimiento** | Resolved | Done | Done | Resolved |
@@ -145,7 +145,14 @@ CMMI}` (se ve en ADO → Project settings → Process). Si falta, el agente lo p
 - Scripts Python: `process_map.py` (vendorizado en cada carpeta `scripts/`) implementa esta
   tabla; los que escriben work items exigen `--process` (o `ADO_PROCESS`).
 
-Fuentes (Microsoft Learn, verificadas 2026-11-04): *Default processes and process templates*
-(tipos, estados, estimación de Task) y *Query by numeric fields* (StoryPoints = Agile,
-Effort = Scrum, Size = CMMI, Activity = Agile/Scrum, Discipline = CMMI). ⚠️ Basic + Effort:
-observado en un proyecto real, no figura en esas páginas — verificar.
+Fuentes:
+- **Tipo de requerimiento y campo de esfuerzo** (las dos primeras filas): API de procesos de
+  Azure DevOps sobre los procesos de sistema, verificada el 2026-12-02 —
+  `GET _apis/work/processes/{id}/behaviors?$expand=fields` (behavior
+  `System.RequirementBacklogBehavior`: Agile → *Stories* / StoryPoints, Scrum → *Backlog items* /
+  Effort, Basic → *Issues* / Effort, CMMI → *Requirements* / Size) y
+  `GET _apis/work/processes/{id}/workitemtypes?$expand=behaviors` (el tipo asociado a ese
+  backlog). Microsoft Learn (*Query by numeric fields*) documenta Agile, Scrum y CMMI pero no
+  menciona Basic; por eso Basic se verificó con la API.
+- **Estados, estimación y disciplina de la Task:** Microsoft Learn, *Default processes and
+  process templates* y *Query by numeric fields* (verificadas 2026-11-04).

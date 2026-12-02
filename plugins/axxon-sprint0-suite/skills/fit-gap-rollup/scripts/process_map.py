@@ -6,11 +6,12 @@ Vendorizado: la fuente de verdad es la sección 9 del contrato ADO (original en
 plugins que lo usan). Si cambia algo, se cambia ahí primero y se
 vuelve a copiar este archivo idéntico en cada carpeta `scripts/` que lo usa.
 
-Verificado contra Microsoft Learn (2026-11-04):
-- Tipos de requerimiento y estados: "Default processes and process templates".
-- Campos de esfuerzo: "Query by numeric fields" (Story Points = Agile, Effort = Scrum,
-  Size = CMMI). Basic usa Effort según evidencia en un proyecto real (no documentado en esa
-  página) — verificar si un proyecto Basic falla.
+Fuentes:
+- Tipo de requerimiento y campo de esfuerzo por proceso: API de procesos de Azure DevOps
+  (behavior System.RequirementBacklogBehavior de cada proceso de sistema), verificada el
+  2026-12-02: Agile = User Story / StoryPoints, Scrum = Product Backlog Item / Effort,
+  Basic = Issue / Effort, CMMI = Requirement / Size.
+- Estados: Microsoft Learn, "Default processes and process templates" (2026-11-04).
 
 Lecturas: usar REQUIREMENT_CATEGORY_WIQL (funciona con cualquier proceso) y read_effort().
 Escrituras: necesitan el proceso explícito (--process) para el tipo y el campo de esfuerzo.
