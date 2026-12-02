@@ -203,7 +203,8 @@ de fase. Nunca cambia de fuente en silencio.
 **Publicación:** la hace solo `backlog-publisher` (axxon-sprint0-suite), con vista previa y OK del
 consultor. Cada ítem sale como crear, sin cambios, bloqueado o retirar (candidata ya publicada que
 reemplazó una Historia real, según §9). Al crear cada work item se registra su `ado_id` y su
-`hash_publicado`, y el work item lleva el tag `backlog-{id local}` (por ejemplo `backlog-us-07`),
+`hash_publicado`, y el work item lleva el tag `backlog-{id local}` en minúscula (`US-07` →
+`backlog-us-07`, lo arma `tag_backlog()`),
 para encontrar huérfanos si una publicación se corta. Si hay ítems sin publicar y ADO está
 disponible, las skills **ofrecen** publicar; no escriben en ADO por su cuenta lo que está en local.
 

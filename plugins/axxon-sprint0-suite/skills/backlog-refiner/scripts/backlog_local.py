@@ -4,8 +4,8 @@
 
 En Fase 0 y Fase 1 el backlog (Épicas, candidatas e Historias reales) puede vivir en archivos del
 proyecto del cliente mientras no se trabaja contra su ADO. Este módulo es la única pieza que lo
-lee, lo valida, lo escribe y regenera su vista; el contrato está en
-`axxon-dataverse-agent/docs/ado-contract.md` §10.
+lee, lo valida, lo escribe y regenera su vista; el contrato está en `references/ado-contract.md`
+§10 del plugin (original en `docs/ado-contract.md` de axxon-dataverse-agent).
 
     .d365-backlog/backlog.json   la verdad (se edita, normalmente a través del agente)
     .d365-backlog/backlog.md     la vista, regenerada desde el JSON (no se edita)
@@ -31,6 +31,7 @@ VERSION_ESQUEMA = 1
 RUTA_POR_DEFECTO = Path(".d365-backlog") / "backlog.json"
 
 ESTADOS = ("borrador", "reemplazada", "publicada")
+ESTADOS_EPICA = ("borrador", "publicada")  # «reemplazada» es solo de candidatas
 TIPOS_HISTORIA = ("candidata", "real")
 FIT_GAP = ("fully-covered", "partially-covered", "not-covered")
 PROCESOS = ("agile", "scrum", "basic", "cmmi")
@@ -96,13 +97,17 @@ def _lista_textos(valor) -> bool:
     return isinstance(valor, list) and bool(valor) and all(_texto_ok(v) for v in valor)
 
 
-def _validar_control(item: dict, donde: str) -> list[str]:
+def _es_id_ado(valor) -> bool:
+    return isinstance(valor, int) and not isinstance(valor, bool) and valor > 0
+
+
+def _validar_control(item: dict, donde: str, estados: tuple[str, ...] = ESTADOS) -> list[str]:
     errores = []
     estado = item.get("estado", "borrador")
-    if estado not in ESTADOS:
-        errores.append(f"{donde}: estado '{estado}' no válido (válidos: {', '.join(ESTADOS)}).")
+    if estado not in estados:
+        errores.append(f"{donde}: estado '{estado}' no válido (válidos: {', '.join(estados)}).")
     ado_id = item.get("ado_id")
-    if estado == "publicada" and not (isinstance(ado_id, int) and ado_id > 0):
+    if estado == "publicada" and not _es_id_ado(ado_id):
         errores.append(f"{donde}: está publicada pero no tiene ado_id.")
     if ado_id is not None and estado != "publicada":
         errores.append(f"{donde}: tiene ado_id {ado_id} pero su estado es '{estado}', no 'publicada'.")
@@ -152,7 +157,7 @@ def validar(backlog: dict) -> list[str]:
         peso = ep.get("peso_fase0")
         if peso is not None and not (isinstance(peso, (int, float)) and not isinstance(peso, bool) and peso >= 0):
             errores.append(f"{donde}: peso_fase0 tiene que ser un número ≥ 0.")
-        errores += _validar_control(ep, donde)
+        errores += _validar_control(ep, donde, ESTADOS_EPICA)
 
     ids_historia: set[str] = set()
     for i, h in enumerate(historias, 1):
@@ -192,11 +197,20 @@ def validar(backlog: dict) -> list[str]:
                 errores += _validar_criterio(c, f"{donde}, criterio {j}")
         errores += _validar_control(h, donde)
 
+    tipos = {h.get("id"): h.get("tipo") for h in historias if isinstance(h, dict)}
     for i, h in enumerate(historias, 1):
-        if isinstance(h, dict):
-            for r in h.get("reemplaza", []) or []:
-                if r not in ids_historia:
-                    errores.append(f"Historia #{i} ({h.get('id')}): reemplaza a '{r}', que no existe.")
+        if not isinstance(h, dict) or "reemplaza" not in h:
+            continue
+        donde = f"Historia #{i} ({h.get('id')})"
+        reemplaza = h["reemplaza"]
+        if not (isinstance(reemplaza, list) and all(isinstance(r, str) for r in reemplaza)):
+            errores.append(f"{donde}: reemplaza tiene que ser una lista de ids (ej. [\"US-01\"]).")
+            continue
+        for r in reemplaza:
+            if r not in ids_historia:
+                errores.append(f"{donde}: reemplaza a '{r}', que no existe.")
+            elif tipos.get(r) != "candidata":
+                errores.append(f"{donde}: reemplaza a '{r}', que no es una candidata.")
     return errores
 
 
@@ -214,6 +228,11 @@ def hash_item(item: dict) -> str:
 def cambiado_desde_publicacion(item: dict) -> bool:
     """True si el ítem está publicado y su contenido cambió después: ADO manda, no se sobrescribe."""
     return item.get("estado") == "publicada" and item.get("hash_publicado") != hash_item(item)
+
+
+def tag_backlog(item_id: str) -> str:
+    """El tag que lleva en ADO un ítem publicado desde el backlog local: `backlog-us-07` (§3: minúscula)."""
+    return f"backlog-{item_id.lower()}"
 
 
 def buscar(backlog: dict, item_id: str) -> dict | None:
