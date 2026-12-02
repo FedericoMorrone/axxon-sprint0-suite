@@ -105,3 +105,21 @@ repo).
 - `blueprint-builder`: la decisión de ALM (DEV por el agente, TEST/PROD solo por pipeline con gate,
   un Project de ADO por cliente) queda escrita en el `SKILL.md`, sin depender de ADR de otro repo.
 
+## v0.7.2 (2026-12-02)
+
+- **`fdd-builder`: guía y generador alineados (AB#45562).**
+  - `references/secciones_guia.md` reescrita sobre la estructura de `build_fdd_html.py`, sin
+    referencias a la plantilla Word.
+  - El generador ahora renderiza lo que la guía pedía y faltaba: versión en Revisiones, opciones
+    habilitar/deshabilitar por tabla, access teams y privilegios misceláneos, mapeo de campos en
+    Informes, mapeo y request/response en Integración, mapeo, criterios de éxito y contingencia en
+    Migración, y el autor en la portada.
+  - **Prefijo del publisher del proyecto**, no `new`: `prefijo_desde_proyecto()` lo lee de
+    `## Publisher prefix` de `.d365-project.md` y `schema_name()` propone los nombres de esquema con
+    la convención de la guía. Sin prefijo, quedan pendientes.
+  - Los datos faltantes se muestran como pendientes (antes algunos salían como "—" o como "No").
+  - Corrige un bug: en Revisiones, sin autor, el aviso de pendiente salía como HTML escapado.
+  - Docstring con la marca que realmente aplica (Bebas Neue / Segoe UI, #000FC4).
+- `process_map.py` (5 copias): fuente del tipo y del campo de esfuerzo por proceso verificada con la
+  API de procesos de Azure DevOps (AB#45560). Copia del contrato ADO regenerada.
+

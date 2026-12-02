@@ -43,23 +43,27 @@ marca como pendiente si no está.
 
 ## Flujo
 
-1. Armá el diccionario de datos siguiendo la estructura documentada en el docstring de
-   `scripts/build_fdd_html.py` — 13 claves, una por sección, todas opcionales salvo las 3
-   obligatorias de arriba.
-2. Llená cada sección con lo que realmente aporten las Historias/notas del usuario — no
+1. Armá el diccionario de datos siguiendo `references/secciones_guia.md` (qué va en cada
+   clave) y el docstring de `scripts/build_fdd_html.py` (la estructura completa) — una clave
+   por sección, todas opcionales salvo las 3 obligatorias de arriba.
+2. Tomá el **publisher prefix** del proyecto con `prefijo_desde_proyecto()` (lee
+   `## Publisher prefix` de `.d365-project.md`). No hay prefijo por defecto: si no está,
+   preguntalo; sin prefijo, los nombres de esquema no provistos quedan pendientes.
+3. Llená cada sección con lo que realmente aporten las Historias/notas del usuario — no
    inventes campos de tabla, roles de seguridad, o integraciones que no se mencionaron.
-3. Generá el archivo:
+4. Generá el archivo:
 
 ```python
 import sys
 sys.path.insert(0, "scripts")
-from build_fdd_html import render_fdd, save
+from build_fdd_html import render_fdd, save, prefijo_desde_proyecto
 
-data = { ... }  # ver estructura en el docstring del script
+data = { ... }  # ver references/secciones_guia.md
+data["prefijo_publisher"] = prefijo_desde_proyecto(".d365-project.md")
 save(render_fdd(data), "outputs/FDD-GAP-{id}-{nombre}.html")
 ```
 
-4. Compartí el archivo con `present_files` — es el output final, no hace falta convertirlo a
+5. Compartí el archivo con `present_files` — es el output final, no hace falta convertirlo a
    nada más salvo que el usuario pida explícitamente un PDF (en cuyo caso, indicale que puede
    abrirlo en el navegador e imprimir a PDF desde ahí — esta skill no genera el PDF por sí sola).
 
