@@ -147,11 +147,15 @@ Asumí contexto empresarial real, no ejemplos simplificados de juguete.
 
 **La fuente del backlog** (contrato ADO §10): el proyecto trabaja contra su ADO si hay
 organización y proyecto de ADO (indicados por el usuario o en `## Azure DevOps` de
-`.d365-project.md`) **y** el MCP de Azure DevOps está entre tus tools; si falta algo de eso, o si
-ya existe `.d365-backlog/backlog.json` con ítems sin publicar, el proyecto trabaja con el
-**backlog local**. **Decile al usuario en qué fuente estás y por qué**; si es local porque el MCP
-no responde, decilo así y registralo en el log de fase.
+`.d365-project.md`) **y** el MCP de Azure DevOps **responde** (que la tool esté cargada no
+alcanza: hacé una llamada de lectura, por ejemplo listar los proyectos); si falta algo de eso, el
+proyecto trabaja con el **backlog local**. **Decile al usuario en qué fuente estás y por qué**; si
+es local porque el MCP no responde, decilo así y registralo en el log de fase.
 
+- **Fuente ADO con backlog local pendiente:** si la fuente es ADO pero ya existe
+  `.d365-backlog/backlog.json` con ítems sin publicar, **no sigas en local ni sumes nada a ADO**:
+  ofrecé `backlog-publisher` (este plugin) para publicar lo pendiente, y seguí recién cuando el
+  usuario lo resuelva. Así el backlog no queda partido entre local y ADO.
 - **Fuente ADO:** como hasta ahora: las Historias son la salida de esta skill; las escribe en
   ADO `backlog-refiner`. Esta skill no escribe en ADO.
 - **Backlog local:** guardá cada Historia real en `.d365-backlog/backlog.json`:
