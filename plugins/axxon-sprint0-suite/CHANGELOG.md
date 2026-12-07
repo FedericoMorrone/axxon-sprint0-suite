@@ -168,3 +168,11 @@ repo).
     copia de `backlog_local.py` del plugin (la de `backlog-refiner`), que regenera la vista.
   - Resuelve la US 45570.
 
+## v0.7.8 (2026-12-07)
+
+- **`d365-requirements-analyst`: regla de la fuente alineada con el contrato §10 (revisión del
+  PR 4634, AB#45996).** ADO cuenta como disponible solo si el MCP **responde** (no alcanza con que
+  la tool esté cargada). Con fuente ADO y un backlog local con ítems sin publicar, la skill ya no
+  sigue escribiendo en local: ofrece `backlog-publisher` y espera, para que el backlog no quede
+  partido entre local y ADO.
+
