@@ -156,3 +156,15 @@ repo).
 - `backlog-refiner/scripts/backlog_local.py`: copia generada del módulo del backlog local (lo usará
   T-4 de FEAT-001).
 
+## v0.7.7 (2026-12-02)
+
+- **`d365-requirements-analyst`: criterios Dado/Cuando/Entonces e Historias en el backlog local
+  (FEAT-001 T-3, AB#45996).**
+  - Los criterios de aceptación pasan a bloque Dado / Cuando / Entonces (un escenario por caso, «Y»
+    para pasos extra), el formato del contrato ADO §10. Formato y ejemplo actualizados.
+  - Paso 8 nuevo: la skill dice en qué fuente trabaja; sin ADO (o con un backlog local pendiente)
+    guarda las Historias reales en `.d365-backlog/backlog.json` (tipo `real`, criterios
+    estructurados, `reemplaza` opcional, sin inventar `fit_gap` ni esfuerzo) y siempre valida con la
+    copia de `backlog_local.py` del plugin (la de `backlog-refiner`), que regenera la vista.
+  - Resuelve la US 45570.
+

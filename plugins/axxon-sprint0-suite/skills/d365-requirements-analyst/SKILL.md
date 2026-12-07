@@ -2,8 +2,9 @@
 name: d365-requirements-analyst
 description: >-
   Analiza requerimientos D365 (RFP, notas, transcripciones de Teams, emails) y los convierte
-  en User Stories con tareas y criterios de aceptación Gherkin, validadas contra BPC y
-  Microsoft Learn, con una señal de impacto de licenciamiento para preventa.
+  en User Stories con tareas y criterios Dado/Cuando/Entonces, validadas contra BPC y
+  Microsoft Learn, con señal de licenciamiento para preventa. Sin ADO, las guarda en el
+  backlog local.
 ---
 
 # D365 Requirements Analyst
@@ -131,14 +132,47 @@ Para cada requerimiento validado:
 2. **Tareas por historia** — funcionales, de configuración en Dynamics 365, técnicas (si
    aplica), y de testing. Esto describe *qué* hay que hacer, no *cómo* construirlo en
    Dataverse — el diseño técnico en sí sigue siendo trabajo de `dataverse-builder` en Fase 2.
-3. **Criterios de aceptación en Gherkin** (`GIVEN` / `WHEN` / `THEN`) — verificables, cubriendo
-   casos positivos y negativos, con validaciones y restricciones explícitas.
+3. **Criterios de aceptación en bloque Dado / Cuando / Entonces** — un escenario por caso, en
+   español, con «Y» para los pasos extra de cada parte. Verificables, cubriendo casos positivos
+   y negativos, con validaciones y restricciones explícitas. Es el formato del contrato ADO §10
+   (`../../references/ado-contract.md`); no uses la forma de una línea `GIVEN … WHEN … THEN`.
 4. **Consideraciones específicas de Dynamics 365** — entidades involucradas (con
    `axx_logicalname` si ya se puede anticipar), formularios/vistas afectados, si aplica
    business rule/plugin/flow, y limitaciones estándar del sistema a tener en cuenta.
 
 No omitas pasos ni resumas de más — el objetivo es completitud funcional, no un resumen breve.
 Asumí contexto empresarial real, no ejemplos simplificados de juguete.
+
+### Paso 8 — Dónde quedan las Historias: backlog local o salida
+
+**La fuente del backlog** (contrato ADO §10): el proyecto trabaja contra su ADO si hay
+organización y proyecto de ADO (indicados por el usuario o en `## Azure DevOps` de
+`.d365-project.md`) **y** el MCP de Azure DevOps está entre tus tools; si falta algo de eso, o si
+ya existe `.d365-backlog/backlog.json` con ítems sin publicar, el proyecto trabaja con el
+**backlog local**. **Decile al usuario en qué fuente estás y por qué**; si es local porque el MCP
+no responde, decilo así y registralo en el log de fase.
+
+- **Fuente ADO:** como hasta ahora: las Historias son la salida de esta skill; las escribe en
+  ADO `backlog-refiner`. Esta skill no escribe en ADO.
+- **Backlog local:** guardá cada Historia real en `.d365-backlog/backlog.json`:
+  - `id`: el siguiente `US-NN` libre; `epica`: el `EP-NN` de la Épica a la que pertenece (si no
+    está claro cuál es, preguntalo; no inventes una Épica); `tipo`: `real`; `estado`: `borrador`.
+  - `titulo`, `como` / `quiero` / `para`, `tareas[]`, `consideraciones_d365`, `gap_id` si el
+    requerimiento es un GAP.
+  - `criterios[]`: uno por escenario, `{"titulo": "{caso}", "dado": [...], "cuando": [...],
+    "entonces": [...]}`; los pasos con «Y» van como elementos extra de la misma lista.
+  - `reemplaza[]`: los ids de las candidatas de Fase 0 que esta Historia sustituye, si los
+    identificás. No cambies el estado de las candidatas: eso lo hace `backlog-refiner`.
+  - **No** pongas `fit_gap` ni `esfuerzo` si el equipo todavía no los confirmó (los carga el
+    refinamiento); nunca inventes puntos.
+- **Siempre validá** después de escribir, con la copia del módulo que viene en este plugin:
+
+  ```bash
+  python <carpeta de esta skill>/../backlog-refiner/scripts/backlog_local.py --vista .d365-backlog/backlog.json
+  ```
+
+  Valida y regenera la vista `backlog.md`. Si da errores, corregí el JSON y volvé a correr
+  hasta que salga válido: nunca dejes el backlog local inválido. No edites la vista `.md`.
 
 ---
 
@@ -185,8 +219,15 @@ Asumí contexto empresarial real, no ejemplos simplificados de juguete.
 - {testing}
 
 **Criterios de Aceptación:**
-- GIVEN {contexto} WHEN {acción} THEN {resultado esperado}
-- (repetir por cada caso, incluyendo negativos)
+
+Escenario: {caso}
+Dado {contexto}
+Y {otro contexto, si hace falta}
+Cuando {acción}
+Entonces {resultado esperado}
+Y {otro resultado, si hace falta}
+
+(un escenario por caso, incluyendo negativos)
 
 **Consideraciones D365:** entidades, formularios/vistas, business rules/plugins/flows,
 limitaciones estándar.
@@ -197,8 +238,8 @@ limitaciones estándar.
 - Registros de gaps y riesgos
 - Listas de supuestos
 - Historias de Usuario formateadas (listas para reemplazar las Stories candidatas de Fase 0
-  en Azure DevOps — la actualización en sí es manual o vía `ado-us-planner`, esta skill no
-  escribe en Azure DevOps)
+  en Azure DevOps — la actualización en sí es de `backlog-refiner`; esta skill no escribe en
+  Azure DevOps). Sin ADO, guardadas en el backlog local (Paso 8).
 
 ---
 
@@ -217,6 +258,9 @@ limitaciones estándar.
   `ado-us-planner` en Fase 2, no de esta skill.
 - No limités artificialmente la cantidad de historias o tareas — priorizá completitud
   funcional por sobre un resumen breve.
+- El backlog local se escribe solo como dice el Paso 8 y siempre se valida con
+  `backlog_local.py`; no se edita la vista `.md`.
+- Criterios siempre en bloque Dado / Cuando / Entonces, nunca en una línea GIVEN/WHEN/THEN.
 
 ## Criterios de calidad
 
@@ -254,10 +298,18 @@ para iniciar su seguimiento en el sistema.
 - Probar alta con datos válidos e inválidos (testing)
 
 **Criterios de Aceptación:**
-- GIVEN un cliente existente WHEN el broker completa el alta de póliza con datos válidos
-  THEN la póliza queda creada y vinculada al cliente
-- GIVEN datos de póliza incompletos WHEN el broker intenta guardar THEN el sistema bloquea
-  el guardado y marca los campos faltantes
+
+Escenario: Alta válida
+Dado un cliente existente
+Cuando el broker completa el alta de póliza con datos válidos
+Entonces la póliza queda creada
+Y queda vinculada al cliente
+
+Escenario: Datos incompletos
+Dado datos de póliza incompletos
+Cuando el broker intenta guardar
+Entonces el sistema bloquea el guardado
+Y marca los campos faltantes
 
 **Consideraciones D365:** entidad `axx_poliza` (nueva), lookup a `Contact`, business rule
 para validar campos obligatorios según tipo de póliza.
